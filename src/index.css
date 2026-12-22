@@ -26,6 +26,39 @@
   scrollbar-width: none;
 }
 
+/* Seasonal Header Snowflakes (transform + opacity only) */
+@keyframes header-snow-fall {
+  0% {
+    transform: translate3d(0, -8px, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--snow-opacity, 0.85);
+  }
+  85% {
+    opacity: var(--snow-opacity, 0.85);
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 6px), 74px, 0);
+    opacity: 0;
+  }
+}
+
+.header-snowflake {
+  animation-name: header-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-snowflake {
+    animation: none !important;
+    opacity: 0.35;
+    transform: translate3d(0, 16px, 0);
+  }
+}
+
 /* Print styles for 58mm / 80mm POS Thermal Receipt Printers & A4 */
 @media print {
   body * {

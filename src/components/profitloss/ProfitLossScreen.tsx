@@ -65,35 +65,30 @@ export const ProfitLossScreen: React.FC = () => {
     : 0;
 
   return (
-    <div className="space-y-4 pb-20 md:pb-6">
-      {/* Header & Date Range Tabs */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-amber-500" />
-            <span>Profit & Loss Statement (P&L)</span>
-          </h2>
-          <p className="text-xs text-slate-500">
-            Realized gross profit (Revenue − FIFO COGS) and shop net profit
-          </p>
-        </div>
+    <div className="space-y-4 pb-24 md:pb-8">
+      {/* Header & Date Filter */}
+      <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+          <TrendingUp className="w-6 h-6 text-amber-600 shrink-0" />
+          <span>Profit & Loss</span>
+        </h2>
 
-        {/* Date Filter Tabs */}
-        <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold self-start sm:self-auto overflow-x-auto scrollbar-none">
+        <div className="flex bg-slate-100 p-1 rounded-xl gap-1 overflow-x-auto scrollbar-none">
           {[
             { id: 'today', label: 'Today' },
             { id: 'yesterday', label: 'Yesterday' },
             { id: 'week', label: '7 Days' },
-            { id: 'month', label: 'This Month' },
-            { id: 'custom', label: 'Custom' },
+            { id: 'month', label: 'Month' },
+            { id: 'custom', label: 'Dates' },
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setDateRange(tab.id as 'today' | 'yesterday' | 'week' | 'month' | 'custom')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+              className={`min-h-[48px] px-3.5 rounded-lg text-base font-bold transition whitespace-nowrap shrink-0 ${
                 dateRange === tab.id
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-slate-900 text-amber-300 shadow-sm'
+                  : 'text-slate-700 hover:bg-slate-200'
               }`}
             >
               {tab.label}
@@ -103,130 +98,114 @@ export const ProfitLossScreen: React.FC = () => {
       </div>
 
       {dateRange === 'custom' && (
-        <div className="bg-amber-50 p-3 rounded-xl border border-amber-200 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-bold text-amber-900">Custom Period:</span>
+        <div className="bg-amber-50 p-4 rounded-2xl border-2 border-amber-300 flex flex-wrap items-center gap-3 text-base">
           <input
             type="date"
             value={customStartDate}
             onChange={(e) => setCustomStartDate(e.target.value)}
-            className="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs"
+            className="min-h-[48px] px-3 bg-white border-2 border-amber-400 rounded-xl font-bold text-slate-900"
           />
-          <span className="text-amber-800">to</span>
+          <span className="font-bold text-amber-950">to</span>
           <input
             type="date"
             value={customEndDate}
             onChange={(e) => setCustomEndDate(e.target.value)}
-            className="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs"
+            className="min-h-[48px] px-3 bg-white border-2 border-amber-400 rounded-xl font-bold text-slate-900"
           />
         </div>
       )}
 
-      {/* Main Financial KPI Cards */}
+      {/* Main KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Total Revenue */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-            Gross Sales Revenue
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
+        <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+          <span className="text-base font-bold text-slate-700 block">Sales</span>
+          <div className="text-2xl font-extrabold text-slate-900 mt-1">
             {formatCurrency(summary.total_revenue, false)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
-            {summary.total_bills} completed invoices
-          </div>
+          <div className="text-sm text-slate-600 font-bold mt-1">{summary.total_bills} bills</div>
         </div>
 
-        {/* Cost of Goods Sold (COGS) */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-            Cost of Goods (COGS)
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-rose-600 mt-2">
+        <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+          <span className="text-base font-bold text-slate-700 block">Cost</span>
+          <div className="text-2xl font-extrabold text-rose-700 mt-1">
             {formatCurrency(summary.total_cogs, false)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
-            Actual purchase cost of sold units
-          </div>
         </div>
 
-        {/* Realized Gross Profit */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-            Gross Profit
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-blue-600 mt-2">
+        <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+          <span className="text-base font-bold text-slate-700 block">Gross Profit</span>
+          <div className="text-2xl font-extrabold text-blue-800 mt-1">
             {formatCurrency(summary.gross_profit, false)}
           </div>
-          <div className="text-[11px] text-blue-600 font-bold mt-1">
-            Margin: {grossMargin}%
-          </div>
+          <div className="text-sm text-blue-800 font-bold mt-1">{grossMargin}%</div>
         </div>
 
-        {/* Net Profit */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-            Net Profit (After Expenses)
-          </span>
-          <div className={`text-xl sm:text-2xl font-black mt-2 ${netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+        <div className="bg-slate-900 text-white p-4 rounded-2xl border-2 border-slate-800 shadow-sm">
+          <span className="text-base font-bold text-slate-200 block">Net Profit</span>
+          <div className={`text-2xl font-extrabold mt-1 ${netProfit >= 0 ? 'text-amber-300' : 'text-rose-400'}`}>
             {formatCurrency(netProfit, false)}
           </div>
-          <div className="text-[11px] text-slate-500 font-bold mt-1">
-            Net Margin: {netMargin}%
-          </div>
+          <div className="text-sm text-slate-200 font-bold mt-1">{netMargin}%</div>
         </div>
       </div>
 
-      {/* Two Column Layout: Category Profitability & Operating Expenses */}
+      {/* Category Profitability & Expenses */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Category-wise Sales & Profit Breakdown */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-              <BarChart3 className="w-4 h-4 text-amber-500" />
-              <span>Category Profitability</span>
-            </h3>
+        {/* Category Profit */}
+        <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-4 border-b border-slate-200 flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-amber-600 shrink-0" />
+            <h3 className="font-extrabold text-lg text-slate-900">By Category</h3>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase text-[10px] border-b border-slate-200">
+          <div className="md:hidden divide-y divide-slate-200">
+            {(report?.category_breakdown || []).map((cat, idx) => {
+              const m = cat.revenue > 0 ? Math.round((cat.profit / cat.revenue) * 100) : 0;
+              return (
+                <div key={idx} className="p-4 flex items-center justify-between gap-2 text-base">
+                  <div>
+                    <div className="font-extrabold text-slate-900">{cat.category_name}</div>
+                    <div className="text-sm text-slate-600">{cat.units_sold} sold • {formatCurrency(cat.revenue, false)}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-extrabold text-emerald-700">{formatCurrency(cat.profit, false)}</div>
+                    <div className="text-sm font-bold text-slate-700">{m}%</div>
+                  </div>
+                </div>
+              );
+            })}
+            {(report?.category_breakdown || []).length === 0 && (
+              <div className="py-8 text-center text-slate-600 font-bold text-base">No sales yet.</div>
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-base">
+              <thead className="bg-slate-900 text-amber-300 font-bold text-sm">
                 <tr>
-                  <th className="py-2 px-3">Category</th>
-                  <th className="py-2 px-3">Units Sold</th>
-                  <th className="py-2 px-3">Revenue</th>
-                  <th className="py-2 px-3">Profit</th>
-                  <th className="py-2 px-3 text-right">Margin</th>
+                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-4">Sold</th>
+                  <th className="py-3 px-4">Sales</th>
+                  <th className="py-3 px-4">Profit</th>
+                  <th className="py-3 px-4 text-right">%</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {(report?.category_breakdown || []).map((cat, idx) => {
                   const m = cat.revenue > 0 ? Math.round((cat.profit / cat.revenue) * 100) : 0;
                   return (
                     <tr key={idx} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 font-semibold text-slate-900">
-                        {cat.category_name}
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-600 font-bold">
-                        {cat.units_sold}
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-slate-900">
-                        {formatCurrency(cat.revenue, false)}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold text-emerald-600">
-                        {formatCurrency(cat.profit, false)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-slate-700">
-                        {m}%
-                      </td>
+                      <td className="py-3 px-4 font-bold text-slate-900">{cat.category_name}</td>
+                      <td className="py-3 px-4 font-bold text-slate-700">{cat.units_sold}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-900">{formatCurrency(cat.revenue, false)}</td>
+                      <td className="py-3 px-4 font-extrabold text-emerald-700">{formatCurrency(cat.profit, false)}</td>
+                      <td className="py-3 px-4 text-right font-bold text-slate-900">{m}%</td>
                     </tr>
                   );
                 })}
-
                 {(report?.category_breakdown || []).length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-6 text-center text-slate-400">
-                      No category sales in this period.
-                    </td>
+                    <td colSpan={5} className="py-8 text-center text-slate-600 font-bold">No sales yet.</td>
                   </tr>
                 )}
               </tbody>
@@ -234,47 +213,55 @@ export const ProfitLossScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Operating Expenses Breakdown */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-              <DollarSign className="w-4 h-4 text-rose-500" />
-              <span>Shop Expenses Breakdown</span>
+        {/* Expenses */}
+        <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+              <DollarSign className="w-5 h-5 text-rose-700 shrink-0" />
+              <span>Expenses</span>
             </h3>
-            <span className="text-xs font-black text-rose-600">
-              Total: {formatCurrency(totalExpenses, false)}
+            <span className="text-base font-extrabold text-rose-700">
+              {formatCurrency(totalExpenses, false)}
             </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold uppercase text-[10px] border-b border-slate-200">
+          <div className="md:hidden divide-y divide-slate-200">
+            {(report?.expenses_by_category || []).map((exp, idx) => (
+              <div key={idx} className="p-4 flex items-center justify-between gap-2 text-base">
+                <div>
+                  <div className="font-extrabold text-slate-900">{exp.category}</div>
+                  <div className="text-sm text-slate-600">{exp.count} entries</div>
+                </div>
+                <div className="font-extrabold text-slate-900">{formatCurrency(exp.total_amount, false)}</div>
+              </div>
+            ))}
+            {(report?.expenses_by_category || []).length === 0 && (
+              <div className="py-8 text-center text-slate-600 font-bold text-base">No expenses yet.</div>
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-base">
+              <thead className="bg-slate-900 text-amber-300 font-bold text-sm">
                 <tr>
-                  <th className="py-2 px-3">Expense Category</th>
-                  <th className="py-2 px-3">Transactions</th>
-                  <th className="py-2 px-3 text-right">Amount</th>
+                  <th className="py-3 px-4">Expense</th>
+                  <th className="py-3 px-4">Count</th>
+                  <th className="py-3 px-4 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {(report?.expenses_by_category || []).map((exp, idx) => (
                   <tr key={idx} className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3 font-semibold text-slate-900">
-                      {exp.category}
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-500">
-                      {exp.count} entries
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-bold text-slate-900">
+                    <td className="py-3 px-4 font-bold text-slate-900">{exp.category}</td>
+                    <td className="py-3 px-4 text-slate-700">{exp.count}</td>
+                    <td className="py-3 px-4 text-right font-extrabold text-slate-900">
                       {formatCurrency(exp.total_amount, false)}
                     </td>
                   </tr>
                 ))}
-
                 {(report?.expenses_by_category || []).length === 0 && (
                   <tr>
-                    <td colSpan={3} className="py-6 text-center text-slate-400">
-                      No operating expenses recorded for this period.
-                    </td>
+                    <td colSpan={3} className="py-8 text-center text-slate-600 font-bold">No expenses yet.</td>
                   </tr>
                 )}
               </tbody>

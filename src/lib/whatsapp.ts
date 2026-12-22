@@ -29,14 +29,39 @@ export function sanitizeIndianPhoneNumber(rawPhone: string): string {
   return digits;
 }
 
+export const EXCHANGE_DAYS_STORAGE_KEY = 'vcs_exchange_days';
+
+export function getExchangePolicyDays(): number {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return 7;
+    const raw = window.localStorage.getItem(EXCHANGE_DAYS_STORAGE_KEY);
+    if (raw === null || raw.trim() === '') return 7;
+    const parsed = parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 7;
+  } catch {
+    return 7;
+  }
+}
+
+export function formatExchangePolicyText(days?: number): string {
+  const count = typeof days === 'number' && Number.isFinite(days) && days >= 0
+    ? days
+    : getExchangePolicyDays();
+  return `${count} days exchange policy`;
+}
+
 /**
  * Generate formatted WhatsApp receipt text from completed bill data
  */
 export function formatWhatsAppReceiptText(bill: Bill, store?: Partial<StoreSettings>): string {
   const storeName = store?.store_name || 'VINTAGE CLOTHING STORE';
-  const tagline = store?.tagline || 'Exclusive Men & Women Fashion';
-  const phone = store?.phone || '+91 98765 43210';
-  const upi = store?.upi_id || 'vintageclothing@upi';
+  const tagline = (store?.tagline || '').trim();
+  const phone = (store?.phone || '').trim();
+  const address = (store?.address || '').trim();
+  const paymentLabel =
+    bill.payment_method === 'UPI' && bill.notes?.includes('[Payment Method: CARD]')
+      ? 'CARD'
+      : bill.payment_method;
 
   const dateStr = formatKolkataDateTime(bill.bill_date || bill.created_at);
 
@@ -53,13 +78,18 @@ export function formatWhatsAppReceiptText(bill: Bill, store?: Partial<StoreSetti
     ? `\n*Balance Due: ${formatCurrency(bill.balance_due, false)}*` 
     : `\nBalance: ₹0`;
 
-  return `*${storeName.toUpperCase()}*
-_${tagline}_
-📍 ${phone}
+  const headerLines = [
+    `*${storeName.toUpperCase()}*`,
+    tagline ? `_${tagline}_` : '',
+    phone ? `📍 ${phone}` : '',
+    address ? address : '',
+  ].filter(Boolean).join('\n');
+
+  return `${headerLines}
 
 🧾 *Invoice:* ${bill.invoice_number}
 📅 *Date:* ${dateStr}
-👤 *Customer:* ${bill.customer_name || 'Valued Customer'}
+👤 *Customer:* ${bill.customer_name || 'Walk-in Customer'}
 
 -----------------------------
 *ITEMS:*
@@ -69,8 +99,9 @@ Subtotal: ${formatCurrency(bill.subtotal, false)}${discountText}
 *Grand Total: ${formatCurrency(bill.grand_total, false)}*
 
 Paid: ${formatCurrency(bill.amount_paid, false)}${balanceText}
-Payment Method: ${bill.payment_method}
-${bill.payment_method === 'UPI' ? `UPI ID: ${upi}\n` : ''}
+Payment Method: ${paymentLabel}
+
+${formatExchangePolicyText()}
 Thank you for shopping with us!
 Visit again! 🙏`;
 }

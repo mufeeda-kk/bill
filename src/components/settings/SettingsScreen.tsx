@@ -1,33 +1,54 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from '../../context/StoreContext';
-import { 
-  Smartphone, ShieldCheck, Download, Upload, 
-  CheckCircle, Store, LogOut, AlertTriangle, Database, Trash2 
+import {
+  Smartphone, ShieldCheck, Download, Upload,
+  CheckCircle, Store, LogOut, AlertTriangle, Database, Trash2,
+  RefreshCw, Wifi, WifiOff
 } from 'lucide-react';
 import { storeService } from '../../services/storeService';
-import { formatKolkataDateTime } from '../../lib/formatters';
+import { formatKolkataDateTime, formatKolkataTime } from '../../lib/formatters';
 import { isSupabaseConfigured, getSupabaseCredentials } from '../../lib/supabase';
+import { EXCHANGE_DAYS_STORAGE_KEY, getExchangePolicyDays } from '../../lib/whatsapp';
 import { DatabaseConfigModal } from './DatabaseConfigModal';
 
 export const SettingsScreen: React.FC = () => {
-  const { 
-    settings, updateSettings, authorizedDevices, 
-    revokeDevice, currentDevice, logoutDevice, refreshData, resetAllBusinessData 
+  const {
+    settings, updateSettings, authorizedDevices,
+    revokeDevice, currentDevice, logoutDevice, refreshData,
+    resetAllBusinessData, clearAllBillsAndSales,
+    isOnline, syncStatus, lastSyncTime
   } = useStore();
 
   const [isDbModalOpen, setIsDbModalOpen] = useState(false);
   const currentCreds = getSupabaseCredentials();
 
+  const [clearBillsPasscode, setClearBillsPasscode] = useState('');
+  const [clearBillsConfirmText, setClearBillsConfirmText] = useState('');
+  const [isClearingBills, setIsClearingBills] = useState(false);
+  const [clearBillsMessage, setClearBillsMessage] = useState<string | null>(null);
+
   const [resetPasscode, setResetPasscode] = useState('');
   const [isResetting, setIsResetting] = useState(false);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
 
-  const [storeName, setStoreName] = useState(settings.store_name || 'VINTAGE CLOTHING STORE');
-  const [tagline, setTagline] = useState(settings.tagline || 'Exclusive Men & Women Fashion');
-  const [phone, setPhone] = useState(settings.phone || '+91 98765 43210');
-  const [address, setAddress] = useState(settings.address || 'Shop #4, Market Road, Kerala, India');
-  const [upiId, setUpiId] = useState(settings.upi_id || 'vintageclothing@upi');
-  const [enrollmentPasscode, setEnrollmentPasscode] = useState(settings.enrollment_passcode || 'VCS786');
+  const [storeName, setStoreName] = useState(settings.store_name || '');
+  const [tagline, setTagline] = useState(settings.tagline || '');
+  const [phone, setPhone] = useState(settings.phone || '');
+  const [address, setAddress] = useState(settings.address || '');
+  const [upiId, setUpiId] = useState(settings.upi_id || '');
+  const [enrollmentPasscode, setEnrollmentPasscode] = useState(settings.enrollment_passcode || '');
+  const [exchangeDays, setExchangeDays] = useState<string>(() => String(getExchangePolicyDays()));
+
+  // Sync form inputs whenever saved settings finish loading or update
+  useEffect(() => {
+    if (!settings?.id) return;
+    setStoreName(settings.store_name || '');
+    setTagline(settings.tagline || '');
+    setPhone(settings.phone || '');
+    setAddress(settings.address || '');
+    setUpiId(settings.upi_id || '');
+    setEnrollmentPasscode(settings.enrollment_passcode || '');
+  }, [settings]);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
@@ -42,6 +63,14 @@ export const SettingsScreen: React.FC = () => {
       upi_id: upiId,
       enrollment_passcode: enrollmentPasscode,
     });
+    const parsedDays = parseInt(exchangeDays, 10);
+    const safeDays = Number.isFinite(parsedDays) && parsedDays >= 0 ? parsedDays : 7;
+    try {
+      window.localStorage.setItem(EXCHANGE_DAYS_STORAGE_KEY, String(safeDays));
+    } catch {
+      // ignore storage errors
+    }
+    setExchangeDays(String(safeDays));
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
@@ -83,228 +112,283 @@ export const SettingsScreen: React.FC = () => {
   const maxDevices = settings.max_authorized_devices || 3;
 
   return (
-    <div className="space-y-4 pb-20 md:pb-6">
-      {/* Top Header */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
-        <div>
-          <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Store className="w-5 h-5 text-amber-500" />
-            <span>Store Configuration & Security</span>
-          </h2>
-          <p className="text-xs text-slate-500">
-            Manage store details, 3-device authorization, and offline data backups
-          </p>
-        </div>
+    <div className="space-y-4 pb-24 md:pb-8">
+      {/* Header */}
+      <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm flex items-center justify-between">
+        <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+          <Store className="w-6 h-6 text-amber-600 shrink-0" />
+          <span>Settings</span>
+        </h2>
       </div>
 
       {savedSuccess && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span className="font-bold">Store settings saved successfully!</span>
+        <div
+          role="status"
+          className="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-950 rounded-xl text-base font-bold flex items-center gap-2"
+        >
+          <CheckCircle className="w-5 h-5 text-emerald-700 shrink-0" />
+          <span>Saved!</span>
         </div>
       )}
 
       {backupNotice && (
-        <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl text-xs flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-blue-600 shrink-0" />
-          <span className="font-bold">{backupNotice}</span>
+        <div
+          role="status"
+          className="p-4 bg-blue-50 border-2 border-blue-400 text-blue-950 rounded-xl text-base font-bold flex items-center gap-2"
+        >
+          <CheckCircle className="w-5 h-5 text-blue-700 shrink-0" />
+          <span>{backupNotice}</span>
         </div>
       )}
 
-      {/* Central Database Connection Card */}
-      <div className={`p-4 rounded-xl border transition shadow-sm ${
-        isSupabaseConfigured
-          ? 'bg-emerald-950/20 border-emerald-500/40'
-          : 'bg-amber-500/10 border-amber-500/40'
-      }`}>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center space-x-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-              isSupabaseConfigured
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                : 'bg-amber-500/20 text-amber-500 border border-amber-500/40'
-            }`}>
-              <Database className="w-5 h-5" />
+      {/* Database, Sync Status & Manual Sync (Moved from Header) */}
+      <div
+        className={`p-4 rounded-2xl border-2 shadow-sm space-y-3 ${
+          isSupabaseConfigured
+            ? 'bg-white border-emerald-400'
+            : 'bg-amber-50 border-amber-500'
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border-2 ${
+                isSupabaseConfigured
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                  : 'bg-amber-100 text-amber-900 border-amber-400'
+              }`}
+            >
+              <Database className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="font-bold text-slate-900 text-sm">Central Store Database (Supabase)</h3>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  isSupabaseConfigured
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                    : 'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse'
-                }`}>
-                  {isSupabaseConfigured ? 'CONNECTED & SYNCING' : 'NOT CONNECTED (LOCAL ISOLATION)'}
+              <h3 className="font-extrabold text-lg text-slate-900">Database & Sync</h3>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span
+                  className={`text-sm font-bold px-2.5 py-0.5 rounded-lg border ${
+                    isSupabaseConfigured
+                      ? 'bg-emerald-100 text-emerald-950 border-emerald-300'
+                      : 'bg-amber-200 text-slate-950 border-amber-400'
+                  }`}
+                >
+                  {isSupabaseConfigured ? 'Connected' : 'Local Only'}
+                </span>
+
+                <span
+                  className={`inline-flex items-center gap-1.5 text-sm font-bold px-2.5 py-0.5 rounded-lg border ${
+                    !isOnline
+                      ? 'bg-amber-200 text-slate-950 border-amber-400'
+                      : syncStatus === 'connected'
+                      ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                      : syncStatus === 'connecting'
+                      ? 'bg-yellow-50 text-yellow-900 border-yellow-300'
+                      : 'bg-rose-50 text-rose-900 border-rose-300'
+                  }`}
+                >
+                  {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
+                  <span>
+                    {!isOnline
+                      ? 'Offline'
+                      : syncStatus === 'connected'
+                      ? 'Live Sync'
+                      : syncStatus === 'connecting'
+                      ? 'Syncing...'
+                      : 'Disconnected'}
+                  </span>
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {isSupabaseConfigured
-                  ? `Central PostgreSQL active: ${currentCreds.url.replace(/^https:\/\//, '').slice(0, 24)}... (All 3 phones share same bills & stock)`
-                  : '⚠️ Devices currently operate as independent islands! Connect Supabase to sync bills across all 3 shop phones.'}
+              <p className="text-sm text-slate-600 mt-1">
+                Last sync: {formatKolkataTime(lastSyncTime)}
+                {isSupabaseConfigured && currentCreds.url
+                  ? ` • ${currentCreds.url.replace(/^https:\/\//, '').slice(0, 22)}...`
+                  : ''}
               </p>
             </div>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => refreshData()}
+            className="min-h-[52px] px-4 bg-slate-900 hover:bg-slate-800 text-amber-300 rounded-xl text-base font-extrabold flex items-center justify-center gap-2 transition"
+          >
+            <RefreshCw className="w-5 h-5" />
+            <span>Sync Now</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setIsDbModalOpen(true)}
-            className={`w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm ${
+            className={`min-h-[52px] px-4 rounded-xl text-base font-extrabold flex items-center justify-center gap-2 transition border-2 ${
               isSupabaseConfigured
-                ? 'bg-slate-900 hover:bg-slate-800 text-white'
-                : 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-black'
+                ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-300'
+                : 'bg-amber-400 hover:bg-amber-500 text-slate-950 border-amber-500'
             }`}
           >
-            {isSupabaseConfigured ? 'Manage Connection' : 'Connect Central Database'}
+            <Database className="w-5 h-5" />
+            <span>{isSupabaseConfigured ? 'Database Settings' : 'Connect Database'}</span>
           </button>
         </div>
       </div>
 
-      {/* Grid: Store Info & Device Management */}
+      {/* Store Info & Devices */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Store Profile Info */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center gap-1.5">
-            <Store className="w-4 h-4 text-slate-700" />
-            <span>Store Profile & Invoicing Info</span>
+        {/* Store Details Form */}
+        <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm">
+          <h3 className="font-extrabold text-lg text-slate-900 mb-3 flex items-center gap-2">
+            <Store className="w-5 h-5 text-amber-600 shrink-0" />
+            <span>Shop Details</span>
           </h3>
 
-          <form onSubmit={handleSaveStoreInfo} className="space-y-3 text-xs">
+          <form onSubmit={handleSaveStoreInfo} className="space-y-3.5 text-base">
             <div>
-              <label className="font-bold text-slate-700 block mb-1">Store Name</label>
+              <label className="font-bold text-slate-900 block mb-1">Shop Name</label>
               <input
                 type="text"
                 value={storeName}
                 onChange={(e) => setStoreName(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 font-bold"
+                className="w-full min-h-[52px] px-3.5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-400 focus:border-amber-500 font-bold text-slate-900"
               />
             </div>
 
             <div>
-              <label className="font-bold text-slate-700 block mb-1">Tagline</label>
+              <label className="font-bold text-slate-900 block mb-1">Tagline</label>
               <input
                 type="text"
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500"
+                className="w-full min-h-[52px] px-3.5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-400 focus:border-amber-500 text-slate-900"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Phone Number</label>
+                <label className="font-bold text-slate-900 block mb-1">Phone</label>
                 <input
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 font-mono"
+                  className="w-full min-h-[52px] px-3.5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-400 focus:border-amber-500 font-mono text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1">UPI ID (For QR/Billing)</label>
+                <label className="font-bold text-slate-900 block mb-1">UPI ID</label>
                 <input
                   type="text"
                   value={upiId}
                   onChange={(e) => setUpiId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 font-mono"
+                  className="w-full min-h-[52px] px-3.5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-400 focus:border-amber-500 font-mono text-slate-900"
                 />
               </div>
             </div>
 
             <div>
-              <label className="font-bold text-slate-700 block mb-1">Shop Address</label>
+              <label className="font-bold text-slate-900 block mb-1">Address</label>
               <textarea
                 rows={2}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500"
+                className="w-full p-3.5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-400 focus:border-amber-500 text-slate-900"
               />
             </div>
 
             <div>
-              <label className="font-bold text-slate-700 flex items-center justify-between mb-1">
-                <span>Shop Phone Enrollment Passcode</span>
-                <span className="text-amber-700 font-mono font-bold">Confidential</span>
+              <label className="font-bold text-slate-900 block mb-1">
+                Phone Passcode
               </label>
               <input
                 type="text"
                 value={enrollmentPasscode}
                 onChange={(e) => setEnrollmentPasscode(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-amber-500 font-mono font-black tracking-widest text-sm"
+                className="w-full min-h-[52px] px-3.5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-400 focus:border-amber-500 font-mono font-extrabold tracking-widest text-slate-900"
               />
-              <p className="text-[10px] text-slate-400 mt-0.5">
-                Entered once when enrolling the 3 shop phones. No daily password needed.
-              </p>
+            </div>
+
+            <div>
+              <label className="font-bold text-slate-900 block mb-1">
+                Exchange Days
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={exchangeDays}
+                onChange={(e) => setExchangeDays(e.target.value)}
+                placeholder="7"
+                className="w-full min-h-[52px] px-3.5 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-400 focus:border-amber-500 font-bold text-slate-900"
+              />
             </div>
 
             <button
               type="submit"
-              className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-xl shadow-md transition active:scale-95"
+              className="w-full min-h-[56px] bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold rounded-xl text-base shadow-sm border-2 border-amber-500 transition active:scale-[0.98]"
             >
-              Save Store Profile
+              Save Settings
             </button>
           </form>
         </div>
 
-        {/* 3-Device Authorization & Management */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div className="space-y-3 text-xs">
-            <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                <Smartphone className="w-4 h-4 text-slate-700" />
-                <span>Authorized Shop Phones ({activeDeviceCount} of {maxDevices})</span>
+        {/* Authorized Shop Phones */}
+        <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-slate-200">
+              <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                <Smartphone className="w-5 h-5 text-amber-600 shrink-0" />
+                <span>Phones ({activeDeviceCount} / {maxDevices})</span>
               </h3>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                activeDeviceCount <= maxDevices ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-              }`}>
-                {maxDevices - activeDeviceCount} Slots Available
+              <span
+                className={`px-3 py-1 rounded-lg text-sm font-bold ${
+                  activeDeviceCount <= maxDevices
+                    ? 'bg-emerald-100 text-emerald-900'
+                    : 'bg-rose-100 text-rose-900'
+                }`}
+              >
+                {maxDevices - activeDeviceCount} slots left
               </span>
             </div>
 
-            <p className="text-[11px] text-slate-500">
-              Staff phones are authorized once and never require daily logins. If a phone is lost or replaced, revoke its authorization below to free up a slot.
-            </p>
-
-            {/* List of Enrolled Devices */}
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2.5">
               {authorizedDevices.map((dev) => {
                 const isCurrent = currentDevice?.token === dev.device_token;
                 return (
                   <div
                     key={dev.id}
-                    className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                    className={`p-3.5 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
                       !dev.is_active
                         ? 'bg-slate-50 border-slate-200 opacity-60'
                         : isCurrent
-                        ? 'bg-amber-50/70 border-amber-300 ring-1 ring-amber-300'
+                        ? 'bg-amber-50 border-amber-400'
                         : 'bg-white border-slate-200'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-slate-900">{dev.device_name}</span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-extrabold text-base text-slate-900">
+                          {dev.device_name}
+                        </span>
                         {isCurrent && (
-                          <span className="bg-amber-200 text-amber-900 text-[9px] font-black px-1.5 py-0.2 rounded-full">
-                            THIS PHONE
+                          <span className="bg-amber-300 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-lg">
+                            This phone
                           </span>
                         )}
                         {!dev.is_active && (
-                          <span className="bg-rose-100 text-rose-800 text-[9px] font-bold px-1.5 py-0.2 rounded-full">
-                            REVOKED
+                          <span className="bg-rose-100 text-rose-900 text-xs font-bold px-2 py-0.5 rounded-lg">
+                            Removed
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                        Token: {dev.device_token.slice(0, 14)}... • Enrolled: {formatKolkataDateTime(dev.enrolled_at)}
+                      <div className="text-sm text-slate-600 font-mono mt-1">
+                        {formatKolkataDateTime(dev.enrolled_at)}
                       </div>
                     </div>
 
                     {dev.is_active && (
                       <button
+                        type="button"
                         onClick={() => revokeDevice(dev.id)}
-                        className="px-2.5 py-1 text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg font-bold text-[11px] transition"
-                        title="Revoke device access"
+                        className="min-h-[48px] px-4 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-xl font-bold text-base transition shrink-0"
                       >
-                        Revoke
+                        Remove
                       </button>
                     )}
                   </div>
@@ -312,132 +396,164 @@ export const SettingsScreen: React.FC = () => {
               })}
 
               {authorizedDevices.length === 0 && (
-                <div className="py-6 text-center text-slate-400">
-                  No devices recorded yet.
+                <div className="py-8 text-center text-slate-600 text-base font-medium">
+                  No phones added yet.
                 </div>
               )}
             </div>
           </div>
 
           {currentDevice && (
-            <div className="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between text-xs">
-              <span className="text-slate-500">Need to switch phone role?</span>
-              <button
-                onClick={logoutDevice}
-                className="text-slate-600 hover:text-slate-900 font-bold flex items-center gap-1"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Reset This Phone Authorization</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={logoutDevice}
+              className="w-full min-h-[48px] px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 rounded-xl font-bold text-base flex items-center justify-center gap-2"
+            >
+              <LogOut className="w-5 h-5" />
+              <span>Reset This Phone</span>
+            </button>
           )}
         </div>
       </div>
 
-      {/* Backup, Free Tier Limits & Recovery */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-4">
-        <div>
-          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Store Data Backup & Safety Management</span>
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Export standalone JSON backups of all products, stock batches, bills, and expenses.
-          </p>
+      {/* Backup & Restore */}
+      <div className="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm space-y-4">
+        <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0" />
+          <span>Backup</span>
+        </h3>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={handleDownloadBackup}
+            className="min-h-[56px] px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-base font-bold flex items-center justify-center gap-2 transition"
+          >
+            <Download className="w-5 h-5" />
+            <span>Download Backup</span>
+          </button>
+
+          <label className="min-h-[56px] px-4 bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-900 rounded-xl text-base font-bold flex items-center justify-center gap-2 cursor-pointer transition">
+            <Upload className="w-5 h-5" />
+            <span>Restore Backup</span>
+            <input type="file" accept=".json" onChange={handleRestoreFile} className="hidden" />
+          </label>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          {/* Download JSON Backup */}
-          <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between">
-            <div>
-              <h4 className="font-bold text-slate-900 text-xs">Download Full Store Backup (JSON)</h4>
-              <p className="text-[11px] text-slate-500 mt-1">
-                Creates an offline copy of all product inventories, purchase batches, bills, and movements.
-              </p>
-            </div>
-            <button
-              onClick={handleDownloadBackup}
-              className="mt-3 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center justify-center space-x-1.5 transition active:scale-95"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download JSON Backup</span>
-            </button>
+        {/* Danger Zone */}
+        <div className="p-4 bg-rose-50 rounded-2xl border-2 border-rose-400 space-y-4">
+          <div className="flex items-center gap-2 text-rose-950 font-extrabold text-lg">
+            <AlertTriangle className="w-6 h-6 text-rose-700 shrink-0" />
+            <span>Danger Zone</span>
           </div>
 
-          {/* Restore JSON Backup */}
-          <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between">
-            <div>
-              <h4 className="font-bold text-slate-900 text-xs">Restore Store from Backup</h4>
-              <p className="text-[11px] text-slate-500 mt-1">
-                Upload a previously saved JSON backup file to restore records.
-              </p>
+          {/* Clear All Bills (Passcode + Type DELETE) */}
+          <div className="p-3.5 bg-white rounded-xl border-2 border-rose-300 space-y-3">
+            <div className="font-extrabold text-base text-rose-950 flex items-center gap-2">
+              <Trash2 className="w-5 h-5 text-rose-700 shrink-0" />
+              <span>Clear All Bills</span>
             </div>
-            <label className="mt-3 py-2 px-3 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center justify-center space-x-1.5 cursor-pointer transition">
-              <Upload className="w-4 h-4 text-slate-600" />
-              <span>Select Backup File</span>
-              <input type="file" accept=".json" onChange={handleRestoreFile} className="hidden" />
-            </label>
-          </div>
-        </div>
 
-        {/* Customer Handover: Complete Business Data Reset */}
-        <div className="p-4 bg-rose-50 rounded-xl border border-rose-300 text-xs space-y-3">
-          <div className="flex items-center space-x-2 text-rose-900 font-black text-sm">
-            <Trash2 className="w-5 h-5 text-rose-600 shrink-0" />
-            <span>Customer Handover: Complete Business Data Reset</span>
-          </div>
+            {clearBillsMessage && (
+              <div className="p-3 bg-rose-50 border border-rose-300 rounded-lg text-rose-950 font-bold text-base">
+                {clearBillsMessage}
+              </div>
+            )}
 
-          <p className="text-rose-800 text-[11px] leading-relaxed">
-            Wipes all existing testing products, inventory stock, sales history, bills, and payments from the central database and all connected phones. Store branding and phone authorizations remain preserved. Store will start 100% fresh from zero.
-          </p>
-
-          {resetMessage && (
-            <div className="p-2.5 bg-white border border-rose-300 rounded-lg text-rose-900 font-bold text-xs">
-              {resetMessage}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="password"
+                placeholder="Shop passcode"
+                value={clearBillsPasscode}
+                onChange={(e) => setClearBillsPasscode(e.target.value)}
+                className="min-h-[52px] px-3.5 bg-white border-2 border-rose-300 rounded-xl font-mono text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+              <input
+                type="text"
+                placeholder="Type DELETE"
+                value={clearBillsConfirmText}
+                onChange={(e) => setClearBillsConfirmText(e.target.value)}
+                className="min-h-[52px] px-3.5 bg-white border-2 border-rose-300 rounded-xl font-mono text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
             </div>
-          )}
 
-          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center pt-1">
-            <input
-              type="password"
-              placeholder="Enter passcode to confirm (VCS786)"
-              value={resetPasscode}
-              onChange={(e) => setResetPasscode(e.target.value)}
-              className="px-3 py-2 bg-white border border-rose-300 rounded-xl font-mono text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
-            />
             <button
               type="button"
-              disabled={isResetting}
+              disabled={isClearingBills || clearBillsConfirmText.trim() !== 'DELETE' || !clearBillsPasscode.trim()}
               onClick={async () => {
-                const code = resetPasscode.trim() || 'VCS786';
-                if (code !== (settings.enrollment_passcode || 'VCS786')) {
-                  setResetMessage('Invalid shop master passcode. Default is VCS786');
+                const expectedPasscode = settings.enrollment_passcode || 'VCS786';
+                if (clearBillsPasscode.trim() !== expectedPasscode) {
+                  setClearBillsMessage('Wrong shop passcode');
                   return;
                 }
-                setIsResetting(true);
-                const res = await resetAllBusinessData(code);
-                setIsResetting(false);
-                setResetMessage(res.message || 'Store reset completed successfully');
-                setResetPasscode('');
+                if (clearBillsConfirmText.trim() !== 'DELETE') {
+                  setClearBillsMessage('Type DELETE to confirm');
+                  return;
+                }
+                setIsClearingBills(true);
+                const res = await clearAllBillsAndSales();
+                setIsClearingBills(false);
+                setClearBillsMessage(res.message || 'All bills cleared');
+                if (res.success) {
+                  setClearBillsPasscode('');
+                  setClearBillsConfirmText('');
+                }
               }}
-              className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black rounded-xl text-xs shadow-md transition disabled:opacity-50"
+              className="w-full min-h-[52px] px-5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold rounded-xl text-base shadow-sm transition disabled:opacity-50"
             >
-              {isResetting ? 'Resetting Store Data...' : 'Execute Complete Data Reset (Start from Zero)'}
+              {isClearingBills ? 'Clearing...' : 'Clear All Bills'}
             </button>
+          </div>
+
+          {/* Reset All Business Data */}
+          <div className="p-3.5 bg-white rounded-xl border-2 border-rose-300 space-y-3">
+            <div className="flex items-center gap-2 text-rose-950 font-extrabold text-base">
+              <Trash2 className="w-5 h-5 text-rose-700 shrink-0" />
+              <span>Reset All Data</span>
+            </div>
+
+            {resetMessage && (
+              <div className="p-3 bg-rose-50 border border-rose-300 rounded-lg text-rose-950 font-bold text-base">
+                {resetMessage}
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="password"
+                placeholder="Enter passcode"
+                value={resetPasscode}
+                onChange={(e) => setResetPasscode(e.target.value)}
+                className="flex-1 min-h-[52px] px-3.5 bg-white border-2 border-rose-300 rounded-xl font-mono text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+              />
+              <button
+                type="button"
+                disabled={isResetting}
+                onClick={async () => {
+                  const code = resetPasscode.trim() || 'VCS786';
+                  if (code !== (settings.enrollment_passcode || 'VCS786')) {
+                    setResetMessage('Invalid shop master passcode. Default is VCS786');
+                    return;
+                  }
+                  setIsResetting(true);
+                  const res = await resetAllBusinessData(code);
+                  setIsResetting(false);
+                  setResetMessage(res.message || 'Store reset completed successfully');
+                  setResetPasscode('');
+                }}
+                className="min-h-[52px] px-5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold rounded-xl text-base shadow-sm transition disabled:opacity-50"
+              >
+                {isResetting ? 'Resetting...' : 'Reset Store Data'}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Free Tier Transparency Advisory */}
-        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950 space-y-1.5">
-          <div className="flex items-center gap-1.5 font-bold text-amber-900">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>Hosting & Database Policy Advisory (Production Transparency)</span>
-          </div>
-          <p className="text-[11px] leading-relaxed text-amber-900/90">
-            • <strong>Vercel Commercial Terms:</strong> Vercel Hobby accounts are officially restricted to non-commercial, personal projects. For a real retail shop POS, Vercel Pro or self-hosting (e.g. VPS / Cloudflare Pages / Railway) is required for full commercial compliance. We do not automatically charge or upgrade your account.
-          </p>
-          <p className="text-[11px] leading-relaxed text-amber-900/90">
-            • <strong>Supabase Free Tier:</strong> Free Supabase PostgreSQL databases pause after 7 days of inactivity and do not include automated daily point-in-time recovery. Regular manual backups via the JSON button above or `pg_dump` are strongly advised.
+        {/* Short Policy Note */}
+        <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-300 text-sm text-amber-950 flex items-start gap-2">
+          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+          <p>
+            Free Supabase databases pause after 7 days of inactivity. Download a JSON backup regularly.
           </p>
         </div>
       </div>

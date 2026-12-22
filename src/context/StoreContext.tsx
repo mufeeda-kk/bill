@@ -130,7 +130,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isMobileCartOpen, setIsMobileCartOpen] = useState<boolean>(false);
   const [cartDiscount, setCartDiscount] = useState<number>(0);
   const [customerPhone, setCustomerPhone] = useState<string>('');
-  const [customerName, setCustomerName] = useState<string>('Walk-in Customer');
+  const [customerName, setCustomerName] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
   const [amountPaid, setAmountPaid] = useState<number>(0);
   const [lastCompletedBill, setLastCompletedBill] = useState<Bill | null>(null);
@@ -432,7 +432,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setCart([]);
     setCartDiscount(0);
     setCustomerPhone('');
-    setCustomerName('Walk-in Customer');
+    setCustomerName('');
     setPaymentMethod('CASH');
     setAmountPaid(0);
     setIsMobileCartOpen(false);
@@ -455,8 +455,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       payment_method: paymentMethod,
       amount_paid: amountPaid,
       balance_due: balanceDue,
-      customer_name: customerName,
-      customer_phone: customerPhone,
+      customer_name: customerName.trim() || 'Walk-in Customer',
+      customer_phone: customerPhone.trim() || undefined,
       notes: customNotes,
       idempotency_key: idempotencyKey,
       device_id: currentDevice?.token,
